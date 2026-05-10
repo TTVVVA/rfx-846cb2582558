@@ -5,15 +5,15 @@
 4 silly config load:file:D:\botdiscord\rally-freaks-discord-activity\.npmrc
 5 silly config load:file:C:\Users\Tiago\.npmrc
 6 silly config load:file:C:\Users\Tiago\AppData\Roaming\npm\etc\npmrc
-7 verbose title npm exec wrangler deploy
-8 verbose argv "exec" "--" "wrangler" "deploy"
-9 verbose logfile logs-max:10 dir:D:\botdiscord\rally-freaks-discord-activity\.npm-cache\_logs\2026-05-10T08_41_18_805Z-
-10 verbose logfile D:\botdiscord\rally-freaks-discord-activity\.npm-cache\_logs\2026-05-10T08_41_18_805Z-debug-0.log
+7 verbose title npm exec wrangler secret put ADMIN_TOKEN --text 5VIXw3ZyFDLNcQGxYqkKzP6vodU0s2ATiaCBlmHOS4jf8ur1
+8 verbose argv "exec" "--" "wrangler" "secret" "put" "ADMIN_TOKEN" "--text" "5VIXw3ZyFDLNcQGxYqkKzP6vodU0s2ATiaCBlmHOS4jf8ur1"
+9 verbose logfile logs-max:10 dir:D:\botdiscord\rally-freaks-discord-activity\.npm-cache\_logs\2026-05-10T13_00_55_296Z-
+10 verbose logfile D:\botdiscord\rally-freaks-discord-activity\.npm-cache\_logs\2026-05-10T13_00_55_296Z-debug-0.log
 11 silly logfile start cleaning logs, removing 1 files
 12 silly logfile done cleaning log files
 13 verbose cwd D:\botdiscord\rally-freaks-discord-activity
 14 verbose os Windows_NT 10.0.19045
 15 verbose node v22.20.0
 16 verbose npm  v10.9.3
-17 verbose exit 0
-18 info ok
+17 verbose exit 1
+18 verbose code 1

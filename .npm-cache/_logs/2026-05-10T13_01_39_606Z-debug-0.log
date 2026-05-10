@@ -5,10 +5,10 @@
 4 silly config load:file:D:\botdiscord\rally-freaks-discord-activity\.npmrc
 5 silly config load:file:C:\Users\Tiago\.npmrc
 6 silly config load:file:C:\Users\Tiago\AppData\Roaming\npm\etc\npmrc
-7 verbose title npm exec wrangler deploy
-8 verbose argv "exec" "--" "wrangler" "deploy"
-9 verbose logfile logs-max:10 dir:D:\botdiscord\rally-freaks-discord-activity\.npm-cache\_logs\2026-05-10T08_57_54_658Z-
-10 verbose logfile D:\botdiscord\rally-freaks-discord-activity\.npm-cache\_logs\2026-05-10T08_57_54_658Z-debug-0.log
+7 verbose title npm exec wrangler secret list
+8 verbose argv "exec" "--" "wrangler" "secret" "list"
+9 verbose logfile logs-max:10 dir:D:\botdiscord\rally-freaks-discord-activity\.npm-cache\_logs\2026-05-10T13_01_39_606Z-
+10 verbose logfile D:\botdiscord\rally-freaks-discord-activity\.npm-cache\_logs\2026-05-10T13_01_39_606Z-debug-0.log
 11 silly logfile start cleaning logs, removing 1 files
 12 silly logfile done cleaning log files
 13 verbose cwd D:\botdiscord\rally-freaks-discord-activity

@@ -415,8 +415,33 @@ async function handleProxy(request, env, ctx) {
   await writeLog(env, ctx, "proxy_upstream_status", {
     url: redactUrl(parsed.url),
     status: upstream.status,
-    range: request.headers.get("range") || null
+    range: request.headers.get("range") || null,
+    sentReferer: upstreamHeaders.get("referer") || null,
+    sentOrigin: upstreamHeaders.get("origin") || null,
+    sentCookie: upstreamHeaders.get("cookie") ? "present" : null,
+    isManifest: isLikelyManifest(parsed.url, upstream.headers.get("content-type") || "")
   });
+
+  // Follow upstream redirects for standard proxy path to avoid returning
+  // opaque 30x responses to HLS.js in Discord WebView runtime.
+  if ([301, 302, 307, 308].includes(upstream.status)) {
+    const location = upstream.headers.get("location") || "";
+    await writeLog(env, ctx, "proxy_upstream_redirect", {
+      url: redactUrl(parsed.url),
+      status: upstream.status,
+      location: location ? location.slice(0, 200) : ""
+    });
+    if (!location) {
+      return json({ ok: false, error: "redirect_no_location", upstreamStatus: upstream.status }, 502);
+    }
+    let finalUrl;
+    try {
+      finalUrl = new URL(location, parsed.url.toString());
+    } catch {
+      return json({ ok: false, error: "redirect_invalid_location" }, 502);
+    }
+    return fetchAndProxy(request, env, ctx, currentUrl, finalUrl);
+  }
 
   if (!upstream.ok) {
     return json({
@@ -664,11 +689,18 @@ function proxyUrl(url, origin) {
 // FIX #4: aceita targetUrl para passar referer/origin ao upstream
 function upstreamRequestHeaders(request, targetUrl) {
   const headers = new Headers();
-  for (const name of ["range", "if-range", "if-none-match", "if-modified-since", "user-agent", "accept", "accept-language"]) {
+  for (const name of ["range", "if-range", "if-none-match", "if-modified-since"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
-  headers.set("accept", request.headers.get("accept") || "*/*");
+
+  // Stable browser-like UA for upstream compatibility (align with addon behavior).
+  headers.set(
+    "user-agent",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
+  );
+  headers.set("accept", "*/*");
+  headers.set("accept-language", "pt-PT,pt;q=0.9,en;q=0.8");
 
   // Passa referer e origin do domÃ­nio do stream para evitar bloqueios por hotlink
   if (targetUrl) {
@@ -680,6 +712,9 @@ function upstreamRequestHeaders(request, targetUrl) {
       // URL invÃ¡lida â€” ignora
     }
   }
+
+  // Some sources require access cookie on manifest and segment requests.
+  headers.set("cookie", "access=true");
 
   return headers;
 }

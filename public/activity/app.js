@@ -2,7 +2,7 @@
 
 const HLS_CDN_PRIMARY = "/activity/lib/hls.min.js";
 const HLS_CDN_FALLBACK = "/activity/js/hls.min.js";
-const BUILD = "worker-discord-activity-diag-verbose-android-compat";
+const BUILD = "worker-discord-activity-diag-verbose-android-compat-b3";
 const DIAG_VERBOSE = true;
 const DIAG_HLS_EVENTS = true;
 const ACTIVITY_LOG_ENDPOINT = "/activity/log";
@@ -38,6 +38,7 @@ const state = {
   pollSeq: 0,
   channelSeq: 0,
   playSeq: 0,
+  loadingChannelSeq: 0,
   lastPollStartedAtMs: 0,
   syncPollRunning: false,
   syncStopped: true,
@@ -958,11 +959,12 @@ async function playChannel(channel, autoplay, context = {}) {
   const mutationId = context.mutationId;
   const correlationId = context.correlationId || state.activeCorrelationId || createCorrelationId("play");
 
-  if (state.isLoading) {
+  if (state.isLoading && channelSeq <= state.loadingChannelSeq) {
     console.log("[PLAY] ja a carregar, skip");
     await logEvent("play.skip", {
-      reason: "already_loading",
+      reason: "already_loading_same_or_older_seq",
       channelSeq,
+      loadingChannelSeq: state.loadingChannelSeq,
       playSeq,
       mutationId,
       remote,
@@ -972,6 +974,7 @@ async function playChannel(channel, autoplay, context = {}) {
     return;
   }
   state.isLoading = true;
+  state.loadingChannelSeq = channelSeq;
 
   await logEvent("play.start", {
     channelSeq,
@@ -1010,9 +1013,9 @@ async function playChannel(channel, autoplay, context = {}) {
         backBufferLength: 30,
         enableWorker: false,
         fragLoadingTimeOut: state.androidRuntime ? 45000 : 20000,
-        manifestLoadingTimeOut: state.androidRuntime ? 22000 : 10000,
-        levelLoadingTimeOut: state.androidRuntime ? 22000 : 10000,
-        manifestLoadingMaxRetry: 1,
+        manifestLoadingTimeOut: state.androidRuntime ? 8000 : 10000,
+        levelLoadingTimeOut: state.androidRuntime ? 8000 : 10000,
+        manifestLoadingMaxRetry: 0,
         fragLoadingMaxRetry: state.androidRuntime ? 3 : 2,
         startFragPrefetch: false
       });
@@ -1066,6 +1069,14 @@ async function playChannel(channel, autoplay, context = {}) {
           type: data?.type,
           details: data?.details,
           status,
+          networkDetails: data?.networkDetails
+            ? {
+                status: data.networkDetails.status,
+                url: data.networkDetails.url
+                  ? redactedUrlForLog(data.networkDetails.url)
+                  : undefined
+              }
+            : undefined,
           responseUrl: data?.response?.url ? redactedUrlForLog(data.response.url) : undefined,
           video: videoSnapshot()
         });
@@ -1202,6 +1213,7 @@ async function playChannel(channel, autoplay, context = {}) {
     await logEvent("play.error", { channelSeq, playSeq, mutationId, remote, channel: channel.name, error: serializeError(err), video: videoSnapshot() });
   } finally {
     state.isLoading = false;
+    if (state.loadingChannelSeq === channelSeq) state.loadingChannelSeq = 0;
     await logEvent("play.end", { channelSeq, playSeq, mutationId, remote, channel: channel.name, video: videoSnapshot() });
   }
 }
@@ -1597,6 +1609,13 @@ function wireEvents() {
 
 async function boot() {
   try {
+    // Forced ping to verify the Discord runtime is on this exact build.
+    fetch("/activity/log", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event: "boot.force_ping", build: BUILD, ts: Date.now() })
+    }).catch(() => {});
+
     state.clientId = getPersistentDiagnosticClientId();
     console.log("[BOOT] start", { build: BUILD, clientId: state.clientId });
     await logEvent("boot.start", {
@@ -1637,4 +1656,5 @@ async function boot() {
 }
 
 boot();
+
 
