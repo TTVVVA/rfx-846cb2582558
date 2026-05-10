@@ -1,0 +1,40 @@
+name = "rally-freaks-discord-activity"
+main = "worker.js"
+compatibility_date = "2025-08-01"
+
+assets = { directory = "./public", binding = "ASSETS" }
+
+[vars]
+DISCORD_CLIENT_ID = "1492207969885225030"
+
+# Fallback imediato: usado quando não existe sessão em KV nem em memória.
+# /admin/session sobrepõe-se a este valor para qualquer guild/canal específico.
+CHANNELS_URL = "https://benfica-sempre-m3u.benficasempretv20260311.workers.dev/device-m3u/discord-a0410a3281b84c0ea34f34a196c85ec6.m3u"
+
+# Nome do canal mostrado na UI enquanto a lista ainda não carregou.
+ACTIVE_CHANNEL_NAME = "A carregar lista..."
+
+# Apenas estes hosts são permitidos como upstream (proxy + channels).
+# Inclui o worker de m3u e o worker de streams (benfica-sempre-remote).
+ALLOWED_UPSTREAM_HOSTS = "benficasempretv20260311.workers.dev,worldip.nl,prm.worldip.nl"
+
+[[services]]
+binding = "M3U_WORKER"
+service = "benfica-sempre-m3u"
+
+[[services]]
+binding = "REMOTE_WORKER"
+service = "benfica-sempre-remote"
+
+# Guarda o token admin com:
+#   wrangler secret put ADMIN_TOKEN
+#
+# Para sessões persistentes entre restarts do Worker, cria os KV e ativa abaixo:
+#
+# [[kv_namespaces]]
+# binding = "SESSION_KV"
+# id = "COLOCA_AQUI_O_ID_DO_KV"
+#
+# [[kv_namespaces]]
+# binding = "LOGS_KV"
+# id = "COLOCA_AQUI_O_ID_DO_KV"
